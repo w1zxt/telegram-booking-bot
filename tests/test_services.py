@@ -1,4 +1,7 @@
+import os
 from datetime import date
+
+os.environ.setdefault("BOT_TOKEN", "123456:test-token")
 
 from app.services import available_times
 
