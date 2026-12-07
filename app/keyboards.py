@@ -1,7 +1,10 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+from app.config import settings
 
 
 def services_keyboard(services) -> InlineKeyboardMarkup:
@@ -17,7 +20,7 @@ def services_keyboard(services) -> InlineKeyboardMarkup:
 
 def dates_keyboard(days_ahead: int, service_id: int) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
-    today = date.today()
+    today = datetime.now(ZoneInfo(settings.timezone)).date()
     for offset in range(days_ahead):
         day = today + timedelta(days=offset)
         builder.button(
