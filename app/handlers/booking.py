@@ -84,6 +84,19 @@ async def choose_time(callback: CallbackQuery, db: Database) -> None:
         await callback.answer("Услуга больше недоступна.", show_alert=True)
         return
 
+    busy = await db.get_booked_for_day(selected_day)
+    valid_times = available_times(
+        selected_day, service["duration_minutes"], busy,
+        settings.opening_time, settings.closing_time,
+    )
+    if clock not in valid_times:
+        await callback.answer("Это время уже недоступно. Выберите другое.", show_alert=True)
+        if valid_times:
+            await callback.message.edit_reply_markup(
+                reply_markup=times_keyboard(valid_times, service_id, selected_day)
+            )
+        return
+
     ends_at = starts_at + timedelta(minutes=service["duration_minutes"])
     booking_id = await db.create_booking(
         user_id=callback.from_user.id,
