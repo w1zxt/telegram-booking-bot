@@ -3,6 +3,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
 
 from app.config import settings
+from app.database import Database
 
 router = Router()
 
@@ -30,8 +31,8 @@ async def help_command(message: Message) -> None:
 
 
 @router.message(Command("services"))
-async def services_command(message: Message) -> None:
-    services = await message.bot.get("db").get_services()
+async def services_command(message: Message, db: Database) -> None:
+    services = await db.get_services()
     if not services:
         await message.answer("Сейчас услуги не добавлены.")
         return
