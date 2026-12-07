@@ -1,10 +1,12 @@
-from datetime import date
+from datetime import datetime
 
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
 
 from app.config import settings
+from app.database import Database
+from app.services import timezone
 
 router = Router()
 
@@ -14,10 +16,10 @@ def is_admin(user_id: int) -> bool:
 
 
 @router.message(Command("today"))
-async def today_command(message: Message) -> None:
+async def today_command(message: Message, db: Database) -> None:
     if not is_admin(message.from_user.id):
         return
-    rows = await message.bot.get("db").get_day_bookings(date.today())
+    rows = await db.get_day_bookings(datetime.now(timezone()).date())
     if not rows:
         await message.answer("На сегодня записей нет.")
         return
@@ -32,7 +34,7 @@ async def today_command(message: Message) -> None:
 
 
 @router.message(Command("addservice"))
-async def add_service_command(message: Message) -> None:
+async def add_service_command(message: Message, db: Database) -> None:
     if not is_admin(message.from_user.id):
         return
     raw = message.text.partition(" ")[2]
@@ -48,15 +50,15 @@ async def add_service_command(message: Message) -> None:
             "Пример: /addservice Стрижка | 1200 | 60"
         )
         return
-    await message.bot.get("db").add_service(name, price_value, duration_value)
+    await db.add_service(name, price_value, duration_value)
     await message.answer(f"Услуга <b>{name}</b> добавлена.")
 
 
 @router.message(Command("services_admin"))
-async def admin_services(message: Message) -> None:
+async def admin_services(message: Message, db: Database) -> None:
     if not is_admin(message.from_user.id):
         return
-    rows = await message.bot.get("db").get_all_services()
+    rows = await db.get_all_services()
     if not rows:
         await message.answer("Услуг пока нет.")
         return
@@ -69,7 +71,7 @@ async def admin_services(message: Message) -> None:
 
 
 @router.message(Command("delservice"))
-async def delete_service(message: Message) -> None:
+async def delete_service(message: Message, db: Database) -> None:
     if not is_admin(message.from_user.id):
         return
     try:
@@ -77,7 +79,7 @@ async def delete_service(message: Message) -> None:
     except ValueError:
         await message.answer("Формат: /delservice ID")
         return
-    changed = await message.bot.get("db").deactivate_service(service_id)
+    changed = await db.deactivate_service(service_id)
     await message.answer("Услуга отключена." if changed else "Активная услуга не найдена.")
 
 
@@ -86,16 +88,16 @@ async def set_hours(message: Message) -> None:
     if not is_admin(message.from_user.id):
         return
     await message.answer(
-        "Рабочие часы в этой версии задаются в .env: OPENING_TIME и CLOSING_TIME. "
+        "Рабочие часы задаются в .env: OPENING_TIME и CLOSING_TIME. "
         "После изменения перезапустите бота."
     )
 
 
 @router.message(Command("stats"))
-async def stats(message: Message) -> None:
+async def stats(message: Message, db: Database) -> None:
     if not is_admin(message.from_user.id):
         return
-    row = await message.bot.get("db").get_stats()
+    row = await db.get_stats()
     await message.answer(
         f"Всего записей: {row['total'] or 0}\n"
         f"Активных записей: {row['active'] or 0}"
